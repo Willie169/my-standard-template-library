@@ -11,7 +11,7 @@ namespace mystd {
 template <std::random_access_iterator It, class Comp>
   requires std::sortable<It, Comp>
 constexpr void push_heap(It first, It last, Comp comp) {
-  std::iter_difference_t<It> index = (last - first) - 1;
+  std::iter_difference_t<It> index = last - first - 1;
   while (index > 0) {
     std::iter_difference_t<It> parent = (index - 1) / 2;
     if (comp(*(first + parent), *(first + index))) {
@@ -36,7 +36,7 @@ constexpr void pop_heap(It first, It last, Comp comp) {
     return;
   }
   std::iter_swap(first, last - 1);
-  std::iter_difference_t<It> size = (last - first) - 1;
+  std::iter_difference_t<It> size = last - first - 1;
   std::iter_difference_t<It> index = 0;
   while (true) {
     std::iter_difference_t<It> left = 2 * index + 1;
