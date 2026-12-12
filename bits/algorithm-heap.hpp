@@ -31,30 +31,37 @@ constexpr void push_heap(It first, It last) {
 
 template <std::random_access_iterator It, class Comp>
   requires std::sortable<It, Comp>
-constexpr void pop_heap(It first, It last, Comp comp) {
-  if (last - first <= 1) {
-    return;
-  }
-  std::iter_swap(first, last - 1);
-  std::iter_difference_t<It> size = last - first - 1;
-  std::iter_difference_t<It> index = 0;
+constexpr void _percolate_down_heap(It first, It last,
+                                    std::iter_difference_t<It> root,
+                                    Comp comp) {
   while (true) {
-    std::iter_difference_t<It> left = 2 * index + 1;
-    std::iter_difference_t<It> right = 2 * index + 2;
-    std::iter_difference_t<It> largest = index;
+    std::iter_difference_t<It> size = last - first;
+    std::iter_difference_t<It> largest = root;
+    std::iter_difference_t<It> left = 2 * root + 1;
+    std::iter_difference_t<It> right = 2 * root + 2;
     if (left < size && comp(*(first + largest), *(first + left))) {
       largest = left;
     }
     if (right < size && comp(*(first + largest), *(first + right))) {
       largest = right;
     }
-    if (largest != index) {
-      std::iter_swap(first + index, first + largest);
-      index = largest;
+    if (largest != root) {
+      std::iter_swap(first + root, first + largest);
+      root = largest;
     } else {
       break;
     }
   }
+}
+
+template <std::random_access_iterator It, class Comp>
+  requires std::sortable<It, Comp>
+constexpr void pop_heap(It first, It last, Comp comp) {
+  if (last - first <= 1) {
+    return;
+  }
+  std::iter_swap(first, last - 1);
+  _percolate_down_heap(first, last - 1, 0, comp);
 }
 
 template <std::random_access_iterator It>
@@ -66,26 +73,8 @@ constexpr void pop_heap(It first, It last) {
 template <std::random_access_iterator It, class Comp>
   requires std::sortable<It, Comp>
 constexpr void make_heap(It first, It last, Comp comp) {
-  std::function<void(It, It, std::iter_difference_t<It>)> heapify =
-      [&heapify, &comp](It start, It end, std::iter_difference_t<It> root) {
-        std::iter_difference_t<It> size = end - start;
-        std::iter_difference_t<It> largest = root;
-        std::iter_difference_t<It> left = 2 * root + 1;
-        std::iter_difference_t<It> right = 2 * root + 2;
-        if (left < size && comp(*(start + largest), *(start + left))) {
-          largest = left;
-        }
-        if (right < size && comp(*(start + largest), *(start + right))) {
-          largest = right;
-        }
-        if (largest != root) {
-          std::iter_swap(start + root, start + largest);
-          heapify(start, end, largest);
-        }
-      };
-  std::iter_difference_t<It> size = last - first;
-  for (std::iter_difference_t<It> i = size / 2 - 1; i-- > 0;) {
-    heapify(first, last, i);
+  for (std::iter_difference_t<It> i = (last - first) / 2; i-- > 0;) {
+    _percolate_down_heap(first, last, i, comp);
   }
 }
 
