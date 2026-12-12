@@ -8,32 +8,12 @@
 
 namespace mystd {
 
-template <std::random_access_iterator It>
-  requires std::is_swappable_v<It> && std::is_move_constructible_v<It> &&
-           std::is_move_assignable_v<It>
-constexpr void push_heap(It first, It last) {
-  using diff_t = typename std::iterator_traits<It>::difference_type;
-  diff_t index = (last - first) - 1;
-  while (index > 0) {
-    diff_t parent = (index - 1) / 2;
-    if (std::less<>{}(*(first + parent), *(first + index))) {
-      std::iter_swap(first + parent, first + index);
-      index = parent;
-    } else {
-      break;
-    }
-  }
-}
-
 template <std::random_access_iterator It, class Comp>
-  requires std::predicate<Comp,
-                          const typename std::iterator_traits<It>::reference,
-                          const typename std::iterator_traits<It>::reference>
+  requires std::sortable<It, Comp>
 constexpr void push_heap(It first, It last, Comp comp) {
-  using diff_t = typename std::iterator_traits<It>::difference_type;
-  diff_t index = (last - first) - 1;
+  std::iter_difference_t<It> index = (last - first) - 1;
   while (index > 0) {
-    diff_t parent = (index - 1) / 2;
+    std::iter_difference_t<It> parent = (index - 1) / 2;
     if (comp(*(first + parent), *(first + index))) {
       std::iter_swap(first + parent, first + index);
       index = parent;
@@ -44,51 +24,24 @@ constexpr void push_heap(It first, It last, Comp comp) {
 }
 
 template <std::random_access_iterator It>
-  requires std::is_swappable_v<It> && std::is_move_constructible_v<It> &&
-           std::is_move_assignable_v<It>
-constexpr void pop_heap(It first, It last) {
-  using diff_t = typename std::iterator_traits<It>::difference_type;
-  if (last - first <= 1) {
-    return;
-  }
-  std::iter_swap(first, last - 1);
-  diff_t size = (last - first) - 1;
-  diff_t index = 0;
-  while (true) {
-    diff_t left = 2 * index + 1;
-    diff_t right = 2 * index + 2;
-    diff_t largest = index;
-    if (left < size && std::less<>{}(*(first + largest), *(first + left))) {
-      largest = left;
-    }
-    if (right < size && std::less<>{}(*(first + largest), *(first + right))) {
-      largest = right;
-    }
-    if (largest != index) {
-      std::iter_swap(first + index, first + largest);
-      index = largest;
-    } else {
-      break;
-    }
-  }
+  requires std::sortable<It, std::less<>>
+constexpr void push_heap(It first, It last) {
+  push_heap(first, last, std::less{});
 }
 
 template <std::random_access_iterator It, class Comp>
-  requires std::predicate<Comp,
-                          const typename std::iterator_traits<It>::reference,
-                          const typename std::iterator_traits<It>::reference>
+  requires std::sortable<It, Comp>
 constexpr void pop_heap(It first, It last, Comp comp) {
-  using diff_t = typename std::iterator_traits<It>::difference_type;
   if (last - first <= 1) {
     return;
   }
   std::iter_swap(first, last - 1);
-  diff_t size = (last - first) - 1;
-  diff_t index = 0;
+  std::iter_difference_t<It> size = (last - first) - 1;
+  std::iter_difference_t<It> index = 0;
   while (true) {
-    diff_t left = 2 * index + 1;
-    diff_t right = 2 * index + 2;
-    diff_t largest = index;
+    std::iter_difference_t<It> left = 2 * index + 1;
+    std::iter_difference_t<It> right = 2 * index + 2;
+    std::iter_difference_t<It> largest = index;
     if (left < size && comp(*(first + largest), *(first + left))) {
       largest = left;
     }
@@ -105,45 +58,20 @@ constexpr void pop_heap(It first, It last, Comp comp) {
 }
 
 template <std::random_access_iterator It>
-  requires std::is_swappable_v<It> && std::is_move_constructible_v<It> &&
-           std::is_move_assignable_v<It>
-constexpr void make_heap(It first, It last) {
-  using diff_t = typename std::iterator_traits<It>::difference_type;
-  std::function<void(It, It, diff_t)> heapify = [&heapify](It start, It end,
-                                                           diff_t root) {
-    diff_t size = end - start;
-    diff_t largest = root;
-    diff_t left = 2 * root + 1;
-    diff_t right = 2 * root + 2;
-    if (left < size && std::less<>{}(*(start + largest), *(start + left))) {
-      largest = left;
-    }
-    if (right < size && std::less<>{}(*(start + largest), *(start + right))) {
-      largest = right;
-    }
-    if (largest != root) {
-      std::iter_swap(start + root, start + largest);
-      heapify(start, end, largest);
-    }
-  };
-  diff_t size = last - first;
-  for (diff_t i = size / 2 - 1; i-- > 0;) {
-    heapify(first, last, i);
-  }
+  requires std::sortable<It, std::less<>>
+constexpr void pop_heap(It first, It last) {
+  pop_heap(first, last, std::less{});
 }
 
 template <std::random_access_iterator It, class Comp>
-  requires std::predicate<Comp,
-                          const typename std::iterator_traits<It>::reference,
-                          const typename std::iterator_traits<It>::reference>
+  requires std::sortable<It, Comp>
 constexpr void make_heap(It first, It last, Comp comp) {
-  using diff_t = typename std::iterator_traits<It>::difference_type;
-  std::function<void(It, It, diff_t)> heapify =
-      [&heapify, &comp](It start, It end, diff_t root) {
-        diff_t size = end - start;
-        diff_t largest = root;
-        diff_t left = 2 * root + 1;
-        diff_t right = 2 * root + 2;
+  std::function<void(It, It, std::iter_difference_t<It>)> heapify =
+      [&heapify, &comp](It start, It end, std::iter_difference_t<It> root) {
+        std::iter_difference_t<It> size = end - start;
+        std::iter_difference_t<It> largest = root;
+        std::iter_difference_t<It> left = 2 * root + 1;
+        std::iter_difference_t<It> right = 2 * root + 2;
         if (left < size && comp(*(start + largest), *(start + left))) {
           largest = left;
         }
@@ -155,21 +83,20 @@ constexpr void make_heap(It first, It last, Comp comp) {
           heapify(start, end, largest);
         }
       };
-  diff_t size = last - first;
-  for (diff_t i = size / 2 - 1; i-- > 0;) {
+  std::iter_difference_t<It> size = last - first;
+  for (std::iter_difference_t<It> i = size / 2 - 1; i-- > 0;) {
     heapify(first, last, i);
   }
 }
 
 template <std::random_access_iterator It>
-constexpr void sort_heap(It first, It last) {
-  while (last - first > 1) {
-    pop_heap(first, last);
-    --last;
-  }
+  requires std::sortable<It, std::less<>>
+constexpr void make_heap(It first, It last) {
+  make_heap(first, last, std::less{});
 }
 
 template <std::random_access_iterator It, class Comp>
+  requires std::sortable<It, Comp>
 constexpr void sort_heap(It first, It last, Comp comp) {
   while (last - first > 1) {
     pop_heap(first, last, comp);
@@ -178,29 +105,18 @@ constexpr void sort_heap(It first, It last, Comp comp) {
 }
 
 template <std::random_access_iterator It>
-constexpr bool is_heap(It first, It last) {
-  using diff_t = typename std::iterator_traits<It>::difference_type;
-  diff_t size = last - first;
-  for (diff_t i = 0; i <= (size - 2) / 2; ++i) {
-    diff_t left = 2 * i + 1;
-    diff_t right = 2 * i + 2;
-    if (left < size && std::less<>{}(*(first + i), *(first + left))) {
-      return false;
-    }
-    if (right < size && std::less<>{}(*(first + i), *(first + right))) {
-      return false;
-    }
-  }
-  return true;
+  requires std::sortable<It, std::less<>>
+constexpr void sort_heap(It first, It last) {
+  sort_heap(first, last, std::less{});
 }
 
 template <std::random_access_iterator It, class Comp>
+  requires std::sortable<It, Comp>
 constexpr bool is_heap(It first, It last, Comp comp) {
-  using diff_t = typename std::iterator_traits<It>::difference_type;
-  diff_t size = last - first;
-  for (diff_t i = 0; i <= (size - 2) / 2; ++i) {
-    diff_t left = 2 * i + 1;
-    diff_t right = 2 * i + 2;
+  std::iter_difference_t<It> size = last - first;
+  for (std::iter_difference_t<It> i = 0; i <= (size - 2) / 2; ++i) {
+    std::iter_difference_t<It> left = 2 * i + 1;
+    std::iter_difference_t<It> right = 2 * i + 2;
     if (left < size && comp(*(first + i), *(first + left))) {
       return false;
     }
@@ -212,29 +128,18 @@ constexpr bool is_heap(It first, It last, Comp comp) {
 }
 
 template <std::random_access_iterator It>
-constexpr It is_heap_until(It first, It last) {
-  using diff_t = typename std::iterator_traits<It>::difference_type;
-  diff_t size = last - first;
-  for (diff_t i = 0; i <= (size - 2) / 2; ++i) {
-    diff_t left = 2 * i + 1;
-    diff_t right = 2 * i + 2;
-    if (left < size && std::less<>{}(*(first + i), *(first + left))) {
-      return first + left;
-    }
-    if (right < size && std::less<>{}(*(first + i), *(first + right))) {
-      return first + right;
-    }
-  }
-  return last;
+  requires std::sortable<It, std::less<>>
+constexpr void is_heap(It first, It last) {
+  is_heap(first, last, std::less{});
 }
 
 template <std::random_access_iterator It, class Comp>
+  requires std::sortable<It, Comp>
 constexpr It is_heap_until(It first, It last, Comp comp) {
-  using diff_t = typename std::iterator_traits<It>::difference_type;
-  diff_t size = last - first;
-  for (diff_t i = 0; i <= (size - 2) / 2; ++i) {
-    diff_t left = 2 * i + 1;
-    diff_t right = 2 * i + 2;
+  std::iter_difference_t<It> size = last - first;
+  for (std::iter_difference_t<It> i = 0; i <= (size - 2) / 2; ++i) {
+    std::iter_difference_t<It> left = 2 * i + 1;
+    std::iter_difference_t<It> right = 2 * i + 2;
     if (left < size && comp(*(first + i), *(first + left))) {
       return first + left;
     }
@@ -243,6 +148,12 @@ constexpr It is_heap_until(It first, It last, Comp comp) {
     }
   }
   return last;
+}
+
+template <std::random_access_iterator It>
+  requires std::sortable<It, std::less<>>
+constexpr void is_heap_until(It first, It last) {
+  is_heap_until(first, last, std::less{});
 }
 
 } // namespace mystd
